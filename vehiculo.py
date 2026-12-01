@@ -32,6 +32,9 @@ class Vehiculo:
 
     def conducir(self, distancia_km: float) -> bool:
         """Simula un trayecto urbano. Consume 0.15 kWh por cada km recorrido."""
+        if distancia_km < 0:
+            return False
+
         energia_necesaria = distancia_km * 0.15
         porcentaje_consumido = (energia_necesaria / self.capacidad_kwh) * 100.0
         # Comprobamos si la batería actual cubre el consumo
@@ -48,6 +51,9 @@ class Vehiculo:
 
     def recargar(self, energia_kwh: float) -> float:
         """Recarga la batería del vehículo. Devuelve la energía realmente cargada (kWh)."""
+        if energia_kwh < 0:
+            raise ValueError("La energía de recarga no puede ser negativa.")
+
         porcentaje_recarga = (energia_kwh / self.capacidad_kwh) * 100.0
         if self.nivel_bateria + porcentaje_recarga > 100.0:
             porcentaje_recarga = 100.0 - self.nivel_bateria  # Solo recargamos hasta el máximo
