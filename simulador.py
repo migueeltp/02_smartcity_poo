@@ -4,18 +4,13 @@ from vehiculo import Vehiculo, CocheElectrico, PatineteElectrico
 
 
 class Flota:
-    """Gestiona una colección de vehículos de cualquier tipo (polimorfismo)."""
+    """Gestiona la lista de vehículos de la ciudad."""
 
     def __init__(self):
         self._vehiculos: list = []
 
-    @property
-    def vehiculos(self) -> list:
-        """Devuelve una copia de la lista para que nadie la modifique desde fuera."""
-        return list(self._vehiculos)
-
     def agregar_vehiculo(self, vehiculo: Vehiculo) -> None:
-        """Añade un vehículo. Lanza ValueError si la matrícula ya existe."""
+        """Añade un vehículo si su matrícula no está repetida."""
         for v in self._vehiculos:
             if v.matricula == vehiculo.matricula:
                 raise ValueError(f"Ya existe un vehículo con matrícula {vehiculo.matricula}")
@@ -23,12 +18,11 @@ class Flota:
         self._vehiculos.append(vehiculo)
 
     def simular_jornada(self, distancia_km: float) -> dict:
-        """Hace conducir a todos los vehículos y cuenta éxitos y fallos."""
+        """Todos los vehículos intentan recorrer la misma distancia."""
         total_ok = 0
         total_fallos = 0
 
         for vehiculo in self._vehiculos:
-            # Polimorfismo: cada objeto usa SU consumo sin necesidad de if/elif
             if vehiculo.conducir(distancia_km):
                 total_ok += 1
             else:
@@ -41,7 +35,7 @@ class Flota:
 
     def recargar_flota_critica(self, umbral_bateria: float = 20.0,
                                kwh_carga: float = 15.0) -> int:
-        """Recarga los vehículos con batería <= umbral. Devuelve cuántos se recargaron."""
+        """Recarga los vehículos con poca batería y devuelve cuántos se han recargado."""
         total_recargados = 0
         for vehiculo in self._vehiculos:
             if vehiculo.nivel_bateria <= umbral_bateria:
@@ -50,55 +44,38 @@ class Flota:
 
         return total_recargados
 
-    # ---------- Persistencia JSON ----------
-
     def guardar_en_archivo(self, ruta: str = "flota.json") -> None:
-        """Guarda toda la flota en un archivo JSON."""
-        lista_datos = [vehiculo.a_diccionario() for vehiculo in self._vehiculos]
+        """Guarda todos los vehículos en un archivo JSON."""
+        lista_datos = []
+        for vehiculo in self._vehiculos:
+            lista_datos.append(vehiculo.a_diccionario())
+
         with open(ruta, mode="w", encoding="utf-8") as archivo:
-            json.dump(lista_datos, archivo, indent=4, ensure_ascii=False)
+            json.dump(lista_datos, archivo, indent=4)
 
     def cargar_de_archivo(self, ruta: str = "flota.json") -> int:
-        """Reconstruye la flota desde un JSON. Devuelve cuántos vehículos se cargaron."""
+        """Carga los vehículos desde un archivo JSON y devuelve cuántos ha cargado."""
         try:
             with open(ruta, mode="r", encoding="utf-8") as archivo:
                 lista_datos = json.load(archivo)
         except FileNotFoundError:
-            print(f"ℹ️ No existe {ruta}: se empieza con una flota vacía.")
+            print(f"No existe el archivo {ruta}. Se empieza con la flota vacía.")
             return 0
         except json.JSONDecodeError:
-            print(f"⚠️ {ruta} está dañado (JSON no válido): se empieza con una flota vacía.")
-            return 0
-
-        # Construimos en una lista nueva: si algo falla, la flota actual no se pierde
-        nuevos: list = []
-        try:
-            for datos in lista_datos:
-                vehiculo = self._crear_desde_diccionario(datos)
-                nuevos.append(vehiculo)
-        except (KeyError, TypeError, ValueError) as error:
-            print(f"⚠️ Datos incorrectos en {ruta} ({error}): se empieza con una flota vacía.")
+            print(f"El archivo {ruta} está dañado. Se empieza con la flota vacía.")
             return 0
 
         self._vehiculos = []
-        for vehiculo in nuevos:
-            self.agregar_vehiculo(vehiculo)  # Reutiliza el control de duplicados
+        for datos in lista_datos:
+            if datos["tipo"] == "coche":
+                vehiculo = CocheElectrico(datos["matricula"], datos["modelo"],
+                                          datos["capacidad_kwh"], datos["plazas"])
+            else:
+                vehiculo = PatineteElectrico(datos["matricula"], datos["modelo"],
+                                             datos["capacidad_kwh"], datos["velocidad_maxima_kmh"])
+            # Recuperamos la batería y los km que tenía al guardarse
+            vehiculo.nivel_bateria = datos["nivel_bateria"]
+            vehiculo.kilometros_totales = datos["kilometros_totales"]
+            self.agregar_vehiculo(vehiculo)
+
         return len(self._vehiculos)
-
-    @staticmethod
-    def _crear_desde_diccionario(datos: dict) -> Vehiculo:
-        """Crea el objeto de la clase correcta según la clave "tipo"."""
-        tipo = datos.get("tipo")
-        if tipo == "coche":
-            vehiculo = CocheElectrico(datos["matricula"], datos["modelo"],
-                                      datos["capacidad_kwh"], datos["plazas"])
-        elif tipo == "patinete":
-            vehiculo = PatineteElectrico(datos["matricula"], datos["modelo"],
-                                         datos["capacidad_kwh"], datos["velocidad_maxima_kmh"])
-        else:
-            vehiculo = Vehiculo(datos["matricula"], datos["modelo"], datos["capacidad_kwh"])
-
-        # Pasamos por los setters: si el JSON trae valores imposibles, saltará ValueError
-        vehiculo.nivel_bateria = datos["nivel_bateria"]
-        vehiculo.kilometros_totales = datos["kilometros_totales"]
-        return vehiculo
