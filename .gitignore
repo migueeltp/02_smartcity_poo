@@ -1,0 +1,6 @@
+# Bytecode que Python genera solo al importar módulos: no es código fuente
+__pycache__/
+*.pyc
+
+# Archivos temporales que crea test_persistencia.py
+flota_test*.json
