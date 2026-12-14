@@ -75,6 +75,16 @@ class Vehiculo:
         return (f"[{self.matricula}] {self.modelo} | Batería: {self.nivel_bateria:.1f}% "
                 f"| Total: {self.kilometros_totales} km")
 
+    def a_diccionario(self) -> dict:
+        """Convierte el objeto en un diccionario serializable a JSON."""
+        return {
+            "matricula": self.matricula,
+            "modelo": self.modelo,
+            "capacidad_kwh": self.capacidad_kwh,
+            "nivel_bateria": self.nivel_bateria,
+            "kilometros_totales": self.kilometros_totales
+        }
+
 
 class CocheElectrico(Vehiculo):
     """Subclase que representa un automóvil eléctrico de pasajeros."""
@@ -91,6 +101,13 @@ class CocheElectrico(Vehiculo):
         """Sobrescribe obtener_estado() añadiendo las plazas del vehículo."""
         estado_base = super().obtener_estado()
         return f"{estado_base} | Plazas: {self.plazas}"
+
+    def a_diccionario(self) -> dict:
+        """Amplía el diccionario de Vehiculo con el tipo y las plazas."""
+        datos = super().a_diccionario()
+        datos["tipo"] = "coche"
+        datos["plazas"] = self.plazas
+        return datos
 
 
 class PatineteElectrico(Vehiculo):
@@ -114,3 +131,10 @@ class PatineteElectrico(Vehiculo):
         """Sobrescribe obtener_estado() añadiendo la velocidad máxima."""
         estado_base = super().obtener_estado()
         return f"{estado_base} | Vel. Máx: {self.velocidad_maxima_kmh} km/h"
+
+    def a_diccionario(self) -> dict:
+        """Amplía el diccionario de Vehiculo con el tipo y la velocidad máxima."""
+        datos = super().a_diccionario()
+        datos["tipo"] = "patinete"
+        datos["velocidad_maxima_kmh"] = self.velocidad_maxima_kmh
+        return datos
